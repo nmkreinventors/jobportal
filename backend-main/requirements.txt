@@ -1,0 +1,42 @@
+# Web Framework
+fastapi
+uvicorn[standard]
+python-multipart          # required for file uploads and form data
+
+# Database
+sqlalchemy
+psycopg2-binary
+
+# DB migrations
+alembic
+
+# Environment Variables & Config
+python-dotenv
+pydantic-settings
+
+# Authentication & JWT
+python-jose[cryptography]
+
+# Data Validation
+pydantic[email]
+
+# HTTP Client (JWKS fetch + async proxy calls)
+requests
+httpx
+
+# AWS SDK
+boto3
+
+# PDF Parsing
+pypdf
+
+# Rate Limiting
+slowapi
+limits[redis]           # Redis storage backend for SlowAPI
+
+# Caching (Redis + in-memory fallback)
+redis[hiredis]          # hiredis C-extension for throughput
+cachetools
+
+# Structured JSON logging (CloudWatch Logs Insights compatible)
+python-json-logger

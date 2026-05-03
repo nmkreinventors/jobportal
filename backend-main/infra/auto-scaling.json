@@ -1,0 +1,73 @@
+{
+  "_comment": "ECS Application Auto Scaling — apply with AWS CLI or Terraform.",
+
+  "register_scalable_target": {
+    "ServiceNamespace": "ecs",
+    "ResourceId": "service/recruitment-cluster/recruitment-api",
+    "ScalableDimension": "ecs:service:DesiredCount",
+    "MinCapacity": 2,
+    "MaxCapacity": 50
+  },
+
+  "scaling_policies": [
+    {
+      "_comment": "Scale out when average CPU > 60% — compute-bound requests",
+      "PolicyName": "cpu-scale-out",
+      "PolicyType": "TargetTrackingScaling",
+      "TargetTrackingScalingPolicyConfiguration": {
+        "PredefinedMetricSpecification": {
+          "PredefinedMetricType": "ECSServiceAverageCPUUtilization"
+        },
+        "TargetValue": 60.0,
+        "ScaleInCooldown": 300,
+        "ScaleOutCooldown": 60
+      }
+    },
+    {
+      "_comment": "Scale out when average memory > 70% — connection-pool pressure",
+      "PolicyName": "memory-scale-out",
+      "PolicyType": "TargetTrackingScaling",
+      "TargetTrackingScalingPolicyConfiguration": {
+        "PredefinedMetricSpecification": {
+          "PredefinedMetricType": "ECSServiceAverageMemoryUtilization"
+        },
+        "TargetValue": 70.0,
+        "ScaleInCooldown": 300,
+        "ScaleOutCooldown": 60
+      }
+    },
+    {
+      "_comment": "Scale on ALB request count per target — traffic-driven scaling",
+      "PolicyName": "alb-requests-scale-out",
+      "PolicyType": "TargetTrackingScaling",
+      "TargetTrackingScalingPolicyConfiguration": {
+        "PredefinedMetricSpecification": {
+          "PredefinedMetricType": "ALBRequestCountPerTarget",
+          "ResourceLabel": "<ALB_ARN_SUFFIX>/<TARGET_GROUP_ARN_SUFFIX>"
+        },
+        "TargetValue": 1000,
+        "ScaleInCooldown": 300,
+        "ScaleOutCooldown": 60
+      }
+    }
+  ],
+
+  "rds_scaling": {
+    "_comment": "RDS Aurora Serverless v2 auto-scaling — alternatively use RDS instance vertical scaling.",
+    "min_acu": 0.5,
+    "max_acu": 64,
+    "note": "Set max_acu based on max_connections = LEAST({DBInstanceClassMemory/9531392}, 5000). For db.r6g.2xlarge (64 GB): ~6800 max connections."
+  },
+
+  "elasticache_config": {
+    "_comment": "ElastiCache Redis for rate limiting and JWKS cache.",
+    "engine": "redis",
+    "engine_version": "7.0",
+    "node_type": "cache.r7g.large",
+    "num_cache_clusters": 2,
+    "automatic_failover_enabled": true,
+    "at_rest_encryption_enabled": true,
+    "transit_encryption_enabled": true,
+    "note": "Use cluster mode disabled for simplicity. Enable cluster mode only when single-node memory > 200 GB of cached data."
+  }
+}

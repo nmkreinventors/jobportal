@@ -1,0 +1,77 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: linear-gradient(160deg, #f8faff 0%, #eef2ff 50%, #f0f9ff 100%);
+    background-attachment: fixed;
+    @apply text-gray-900 min-h-screen;
+  }
+
+  h1, h2, h3 {
+    @apply tracking-tight;
+  }
+}
+
+@layer components {
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-brand-200 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-brand-400;
+  }
+
+  /* Page section entrance */
+  .page-enter {
+    @apply animate-fade-in;
+  }
+
+  /* Stat card with gradient accent top border */
+  .stat-card {
+    @apply bg-white rounded-2xl border border-gray-100 shadow-card p-5 relative overflow-hidden
+           transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover;
+  }
+
+  .stat-card::before {
+    content: '';
+    @apply absolute top-0 left-0 right-0 h-0.5 bg-gradient-brand rounded-t-2xl;
+  }
+
+  /* Animated gradient badge */
+  .badge-gradient {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    @apply text-white text-xs font-semibold px-2.5 py-0.5 rounded-full;
+  }
+
+  /* Glass card */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    @apply border border-white/60 rounded-2xl shadow-card;
+  }
+}

@@ -1,0 +1,21 @@
+-r requirements.txt
+
+# Testing
+pytest
+pytest-asyncio
+httpx                  # async test client for FastAPI
+factory-boy            # test data factories
+
+# Code quality
+ruff
+black
+mypy
+
+# Git hooks
+pre-commit
+
+# DB migrations
+alembic
+
+# Local dev
+pydantic-settings

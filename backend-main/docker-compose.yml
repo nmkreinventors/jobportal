@@ -1,0 +1,104 @@
+version: "3.9"
+
+# Local development stack — mirrors production topology:
+#   PostgreSQL  (primary write DB)
+#   PgBouncer   (connection pooler in front of Postgres)
+#   Redis       (shared rate-limit counters + JWKS cache)
+#   API         (FastAPI application)
+#
+# In production:
+#   PostgreSQL  -> RDS Multi-AZ + read replica
+#   PgBouncer   -> RDS Proxy or self-managed PgBouncer on ECS
+#   Redis       -> ElastiCache Redis
+#   API         -> ECS Fargate behind ALB (auto-scaled)
+
+services:
+  # ── PostgreSQL ───────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: recruitment
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"   # host 5433 → container 5432 (avoids clash with local Windows PG)
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── PgBouncer (connection pooler) ────────────────────────────────────────────
+  # Sits between the API and Postgres. Maintains a small pool of long-lived
+  # server connections and multiplexes many short-lived client connections,
+  # allowing hundreds of API workers to share ~25 real DB connections.
+  pgbouncer:
+    image: bitnami/pgbouncer:latest
+    environment:
+      POSTGRESQL_HOST: db
+      POSTGRESQL_PORT: 5432
+      POSTGRESQL_USERNAME: postgres
+      POSTGRESQL_PASSWORD: postgres
+      POSTGRESQL_DATABASE: recruitment
+      PGBOUNCER_DATABASE: recruitment
+      PGBOUNCER_POOL_MODE: transaction
+      PGBOUNCER_MAX_CLIENT_CONN: 1000
+      PGBOUNCER_DEFAULT_POOL_SIZE: 25
+      PGBOUNCER_MIN_POOL_SIZE: 5
+      PGBOUNCER_RESERVE_POOL_SIZE: 5
+    ports:
+      - "6432:6432"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  # Used for:
+  #   - Rate-limit counters shared across API workers
+  #   - JWKS cache shared across ECS tasks
+  redis:
+    image: redis:7-alpine
+    command: >
+      redis-server
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save ""
+      --appendonly no
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ── FastAPI application ──────────────────────────────────────────────────────
+  api:
+    build: .
+    command: >
+      uvicorn app.main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+    volumes:
+      - .:/app          # live-reload source during development
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      # Route through PgBouncer (transaction-mode pooling)
+      DATABASE_URL: postgresql://postgres:postgres@pgbouncer:6432/recruitment
+      DATABASE_URL_READ: ""
+      REDIS_URL: redis://redis:6379/0
+      ENVIRONMENT: development
+
+volumes:
+  pg_data:

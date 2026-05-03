@@ -1,0 +1,66 @@
+{
+  "family": "recruitment-api",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::<ACCOUNT_ID>:role/recruitment-api-task-role",
+  "containerDefinitions": [
+    {
+      "name": "recruitment-api",
+      "image": "<ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/recruitment-portal-api:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 8000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "ENVIRONMENT",  "value": "production" },
+        { "name": "LOG_JSON",     "value": "true" },
+        { "name": "AWS_REGION",   "value": "ap-south-1" }
+      ],
+      "secrets": [
+        { "name": "DATABASE_URL",          "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/DATABASE_URL" },
+        { "name": "DATABASE_URL_READ",     "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/DATABASE_URL_READ" },
+        { "name": "REDIS_URL",             "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/REDIS_URL" },
+        { "name": "AWS_ACCESS_KEY_ID",     "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/AWS_ACCESS_KEY_ID" },
+        { "name": "AWS_SECRET_ACCESS_KEY", "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/AWS_SECRET_ACCESS_KEY" },
+        { "name": "AWS_S3_BUCKET",         "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/AWS_S3_BUCKET" },
+        { "name": "S3_BUCKET_NAME",        "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/S3_BUCKET_NAME" },
+        { "name": "COGNITO_USER_POOL_ID",  "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/COGNITO_USER_POOL_ID" },
+        { "name": "COGNITO_CLIENT_ID",     "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/COGNITO_CLIENT_ID" },
+        { "name": "SES_SENDER_EMAIL",      "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/SES_SENDER_EMAIL" },
+        { "name": "SNS_TOPIC_ARN",         "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/SNS_TOPIC_ARN" },
+        { "name": "SQS_EMAIL_QUEUE_URL",   "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/SQS_EMAIL_QUEUE_URL" },
+        { "name": "ALLOWED_ORIGINS",       "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/ALLOWED_ORIGINS" },
+        { "name": "PORTAL_URL",            "valueFrom": "arn:aws:secretsmanager:ap-south-1:<ACCOUNT_ID>:secret:recruitment/PORTAL_URL" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/recruitment-api",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -sf http://localhost:8000/health || exit 1"],
+        "interval": 30,
+        "timeout": 10,
+        "retries": 3,
+        "startPeriod": 60
+      },
+      "stopTimeout": 30,
+      "ulimits": [
+        {
+          "name": "nofile",
+          "softLimit": 65536,
+          "hardLimit": 65536
+        }
+      ]
+    }
+  ]
+}
